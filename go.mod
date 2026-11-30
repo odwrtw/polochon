@@ -14,11 +14,11 @@ require (
 	github.com/odwrtw/eztv v0.0.0-20231026192001-039613c81a8e
 	github.com/odwrtw/fanarttv v0.0.0-20170412122542-9f67d3cf0188
 	github.com/odwrtw/imdb-watchlist v0.0.0-20190417175016-b7a9f7503d69
-	github.com/odwrtw/libimdb v0.0.0-20261015163621-28f56fa36b76
+	github.com/odwrtw/libimdb v0.0.0-20261130204301-834a74c4a21a
 	github.com/odwrtw/tpb v0.0.0-20260324184152-590534670773
 	github.com/odwrtw/trakttv v0.0.0-20260303085205-6da049dbce68
 	github.com/odwrtw/transmission v0.0.0-20221028215408-b11d7d55c759
-	github.com/odwrtw/whatsthis v0.0.0-20261124211118-182ee8ca7436
+	github.com/odwrtw/whatsthis v0.0.0-20261130102406-07d303d6b483
 	github.com/odwrtw/yifysubs v0.0.0-20260324231500-2a22e2158ed9
 	github.com/odwrtw/yts v0.0.0-20231024130053-dfa826fee7b6
 	github.com/phyber/negroni-gzip v1.0.0
