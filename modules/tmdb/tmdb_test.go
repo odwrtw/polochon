@@ -5,6 +5,7 @@ import (
 	"log"
 	"log/slog"
 	"reflect"
+	"strings"
 	"testing"
 
 	polochon "github.com/odwrtw/polochon/lib"
@@ -53,26 +54,83 @@ func TestTmdbSearchByTitleArguments(t *testing.T) {
 }
 
 func TestTmdbSearchByTitle(t *testing.T) {
-	m := &polochon.Movie{Title: "Matrix"}
-
-	tmdbSearchMovie = func(_ *tmdb.TMDb, _ string, _ map[string]string) (*tmdb.MovieSearchResults, error) {
-		return &tmdb.MovieSearchResults{
-			Results: []tmdb.MovieShort{
+	for _, tc := range []struct {
+		name     string
+		title    string
+		results  []tmdb.MovieShort
+		expected int
+	}{
+		{
+			name:  "closest localized title",
+			title: "Matrix",
+			results: []tmdb.MovieShort{
 				{Title: "The Simpsons", ID: 1000},
 				{Title: "The Matrix", ID: 2000},
 				{Title: "Titanic", ID: 3000},
 			},
-		}, nil
-	}
+			expected: 2000,
+		},
+		{
+			// Real TMDB results for "Le Prenom" with no year: the closest
+			// localized title is "The First Name", a 2023 movie.
+			name:  "original title without accents",
+			title: "Le Prenom",
+			results: []tmdb.MovieShort{
+				{Title: "What's in a Name", OriginalTitle: "Le Prénom", ID: 112198},
+				{Title: "Le Prénom: Haifa theater", OriginalTitle: "שם פרטי: תיאטרון חיפה", ID: 1580760},
+				{Title: "The First Name", OriginalTitle: "Le Prénom", ID: 1399511},
+				{Title: "Le Prénom : la pièce de théâtre", OriginalTitle: "Le Prénom : la pièce de théâtre", ID: 355014},
+			},
+			expected: 112198,
+		},
+		{
+			name:  "original title without punctuation",
+			title: "Anatomie d une chute",
+			results: []tmdb.MovieShort{
+				{Title: "Anatomy", OriginalTitle: "Anatomie", ID: 1},
+				{Title: "Anatomy of a Fall", OriginalTitle: "Anatomie d'une chute", ID: 915935},
+			},
+			expected: 915935,
+		},
+		{
+			name:  "titles longer than 100 characters",
+			title: strings.Repeat("a", 120),
+			results: []tmdb.MovieShort{
+				{Title: strings.Repeat("b", 120), ID: 1},
+			},
+			expected: 1,
+		},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			tmdbSearchMovie = func(_ *tmdb.TMDb, _ string, _ map[string]string) (*tmdb.MovieSearchResults, error) {
+				return &tmdb.MovieSearchResults{Results: tc.results}, nil
+			}
 
-	// No movie title should produce an error
-	err := mockTmdb.searchByTitle(m)
-	if err != nil {
-		t.Fatal(err)
-	}
+			m := &polochon.Movie{Title: tc.title}
+			if err := mockTmdb.searchByTitle(m); err != nil {
+				t.Fatal(err)
+			}
 
-	if m.TmdbID != 2000 {
-		t.Errorf("Failed to find tmdb id, expected 1000, got %d", m.TmdbID)
+			if m.TmdbID != tc.expected {
+				t.Errorf("got tmdb id %d, expected %d", m.TmdbID, tc.expected)
+			}
+		})
+	}
+}
+
+func TestFoldTitle(t *testing.T) {
+	for _, tc := range []struct {
+		in, expected string
+	}{
+		{"Le Dîner de cons", "le diner de cons"},
+		{"Le.Diner.de.Cons", "le diner de cons"},
+		{"Astérix & Obélix : L'Empire du Milieu", "asterix obelix l empire du milieu"},
+		{"OSS 117: Le Caire, nid d'espions", "oss 117 le caire nid d espions"},
+		{"", ""},
+	} {
+		if got := foldTitle(tc.in); got != tc.expected {
+			t.Errorf("foldTitle(%q) = %q, expected %q", tc.in, got, tc.expected)
+		}
 	}
 }
 
