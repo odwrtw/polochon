@@ -6,6 +6,7 @@ import (
 	_ "github.com/odwrtw/polochon/modules/bsplayer"
 	_ "github.com/odwrtw/polochon/modules/canape"
 	_ "github.com/odwrtw/polochon/modules/eztv"
+	_ "github.com/odwrtw/polochon/modules/ffprobe"
 	_ "github.com/odwrtw/polochon/modules/fsnotify"
 	_ "github.com/odwrtw/polochon/modules/guessit"
 	_ "github.com/odwrtw/polochon/modules/imdb"
