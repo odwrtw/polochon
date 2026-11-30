@@ -168,7 +168,6 @@ var tmdbSearchByImdbID = func(t *tmdb.TMDb, id, source string, options map[strin
 	return t.GetFind(id, "imdb_id", options)
 }
 
-// searchByImdbID searches on tmdb based on the imdb id
 // foldTitle lowercases a title and removes its accents and punctuation, so
 // that "Le Dîner de cons" and "Le.Diner.de.Cons" compare equal.
 func foldTitle(s string) string {
@@ -185,6 +184,18 @@ func foldTitle(s string) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
+// cleanTitle removes invisible format characters, such as the left-to-right
+// mark TMDB puts in some titles, which would otherwise end up in file names.
+func cleanTitle(s string) string {
+	return strings.Map(func(r rune) rune {
+		if unicode.Is(unicode.Cf, r) {
+			return -1
+		}
+		return r
+	}, s)
+}
+
+// searchByImdbID searches on tmdb based on the imdb id
 func (t *TmDB) searchByImdbID(m *polochon.Movie) error {
 	// No imdb id, no search
 	if m.ImdbID == "" {
@@ -301,15 +312,15 @@ func (t *TmDB) getMovieDetails(movie *polochon.Movie) error {
 
 	// Update movie details
 	movie.ImdbID = details.ImdbID
-	movie.OriginalTitle = details.OriginalTitle
+	movie.OriginalTitle = cleanTitle(details.OriginalTitle)
 	movie.Plot = details.Overview
 	movie.Rating = details.VoteAverage
 	movie.Runtime = int(details.Runtime)
-	movie.SortTitle = details.Title
+	movie.SortTitle = cleanTitle(details.Title)
 	movie.Tagline = details.Tagline
 	movie.ThumbURL = TmDBimageBaseURL + details.PosterPath
 	movie.FanartURL = TmDBimageBaseURL + details.BackdropPath
-	movie.Title = details.Title
+	movie.Title = cleanTitle(details.Title)
 	movie.Votes = int(details.VoteCount)
 	movie.Year = year
 	movie.Genres = genres
