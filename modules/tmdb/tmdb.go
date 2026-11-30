@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"strings"
 	"time"
+	"unicode"
 
 	yaml "github.com/goccy/go-yaml"
+	"golang.org/x/text/unicode/norm"
 
 	"github.com/agnivade/levenshtein"
 	polochon "github.com/odwrtw/polochon/lib"
@@ -137,18 +140,23 @@ func (t *TmDB) searchByTitle(m *polochon.Movie) error {
 		return ErrNoMovieFound
 	}
 
-	// Find the most accurate serie based on the levenshtein distance
-	var movieShort tmdb.MovieShort
-	minDistance := 100
+	// Find the closest result. The guessed title may be the original title
+	// while results are localized, and release names lose their accents and
+	// punctuation. Ties keep TMDB's relevance order.
+	title := foldTitle(m.Title)
+	best, minDistance := r.Results[0], -1
 	for _, result := range r.Results {
-		d := levenshtein.ComputeDistance(m.Title, result.Title)
-		if d < minDistance {
+		d := min(
+			levenshtein.ComputeDistance(title, foldTitle(result.Title)),
+			levenshtein.ComputeDistance(title, foldTitle(result.OriginalTitle)),
+		)
+		if minDistance < 0 || d < minDistance {
 			minDistance = d
-			movieShort = result
+			best = result
 		}
 	}
 
-	m.TmdbID = movieShort.ID
+	m.TmdbID = best.ID
 
 	t.log.Debug("Found movie from title", "title", m.Title)
 
@@ -161,6 +169,22 @@ var tmdbSearchByImdbID = func(t *tmdb.TMDb, id, source string, options map[strin
 }
 
 // searchByImdbID searches on tmdb based on the imdb id
+// foldTitle lowercases a title and removes its accents and punctuation, so
+// that "Le Dîner de cons" and "Le.Diner.de.Cons" compare equal.
+func foldTitle(s string) string {
+	var b strings.Builder
+	for _, r := range norm.NFD.String(strings.ToLower(s)) {
+		switch {
+		case unicode.Is(unicode.Mn, r):
+		case unicode.IsLetter(r) || unicode.IsDigit(r):
+			b.WriteRune(r)
+		default:
+			b.WriteByte(' ')
+		}
+	}
+	return strings.Join(strings.Fields(b.String()), " ")
+}
+
 func (t *TmDB) searchByImdbID(m *polochon.Movie) error {
 	// No imdb id, no search
 	if m.ImdbID == "" {
