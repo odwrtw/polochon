@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"net/url"
 	"path/filepath"
+	"strings"
 
 	"github.com/agnivade/levenshtein"
 	polochon "github.com/odwrtw/polochon/lib"
@@ -43,6 +44,7 @@ type Searcher interface {
 var (
 	ErrInvalidSubtitleLang = errors.New("yifysub: invalid subtitle language")
 	ErrMissingImdbID       = errors.New("yifysub: missing imdb id")
+	ErrInvalidSubtitleID   = errors.New("yifysub: invalid subtitle id")
 )
 
 // Init implements the module interface
@@ -187,6 +189,11 @@ func (y *YifySubs) DownloadSubtitle(_ context.Context, i any, entry *polochon.Su
 	m, ok := i.(*polochon.Movie)
 	if !ok {
 		return nil, polochon.ErrNotAvailable
+	}
+
+	// The ID is a URL path; anything else could redirect the request to another host
+	if !strings.HasPrefix(entry.ID, "/") {
+		return nil, ErrInvalidSubtitleID
 	}
 
 	sub := &yifysubs.Subtitle{URL: y.baseURL + entry.ID}
