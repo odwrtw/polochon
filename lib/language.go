@@ -61,8 +61,12 @@ func (l Language) Name() (string, error) {
 
 // NewLanguage validates and returns a Language from its locale string (e.g. "en_US")
 func NewLanguage(l string) (Language, error) {
-	if _, ok := langInfo[Language(l)]; ok {
-		return Language(l), nil
+	// Return the known key rather than the input so the result never carries
+	// caller-supplied data (e.g. into file paths)
+	for lang := range langInfo {
+		if string(lang) == l {
+			return lang, nil
+		}
 	}
 	return "", ErrInvalidLanguage
 }

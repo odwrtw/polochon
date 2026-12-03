@@ -236,7 +236,8 @@ func encodeDownloadID(rawURL string) (string, error) {
 // decodeDownloadURL reconstructs the download URL from a composite ID "N:path".
 func decodeDownloadURL(id string) (string, error) {
 	domain, path, ok := strings.Cut(id, ":")
-	if !ok || !strings.HasPrefix(path, "/") {
+	// The domain is a server number; anything else could point to another host
+	if !ok || domain == "" || strings.Trim(domain, "0123456789") != "" || !strings.HasPrefix(path, "/") {
 		return "", fmt.Errorf("bsplayer: invalid download ID %q", id)
 	}
 	return fmt.Sprintf("http://s%s.%s%s", domain, bsplayerDomain, path), nil
